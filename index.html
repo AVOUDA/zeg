@@ -4,6 +4,16 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>AVOUDA</title>
+
+    <!-- Discord / Link Embed Preview -->
+    <meta name="theme-color" content="#09090b">
+    <meta property="og:title" content="AVOUDA">
+    <meta property="og:description" content="a tailored suit, a silent step, and a contract fulfilled.">
+    <meta property="og:type" content="website">
+
+    <!-- Minimal SVG Tab Icon -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23ffffff'%3E%3Crect width='24' height='24' rx='6' fill='%2309090b'/%3E%3Cpath d='M12 4L5 9.5L12 20L19 9.5L12 4ZM12 6.8L16.3 10.1L12 16.6L7.7 10.1L12 6.8Z'/%3E%3C/svg%3E">
+
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -589,6 +599,7 @@
             <div class="space-y-2 pt-3 border-t border-white/10">
                 <h3 class="font-mono text-[10px] uppercase tracking-widest text-white/45">Social Links (leave blank to hide)</h3>
                 <input id="input-discord" type="text" class="w-full px-3 py-2 rounded-xl bg-white/[0.05] border border-white/10 text-white" placeholder="Discord Handle (e.g. avouda)">
+                <input id="input-discord-id" type="text" class="w-full px-3 py-2 rounded-xl bg-white/[0.05] border border-white/10 text-white" placeholder="Discord User ID (e.g. 1171506630895087664)">
                 <input id="input-tiktok" type="text" class="w-full px-3 py-2 rounded-xl bg-white/[0.05] border border-white/10 text-white" placeholder="TikTok URL (optional)">
                 <input id="input-youtube" type="text" class="w-full px-3 py-2 rounded-xl bg-white/[0.05] border border-white/10 text-white" placeholder="YouTube URL (optional)">
                 <input id="input-steam" type="text" class="w-full px-3 py-2 rounded-xl bg-white/[0.05] border border-white/10 text-white" placeholder="Steam Profile URL (optional)">
@@ -607,7 +618,7 @@
 
     <script>
         (function () {
-            const STORAGE_KEY = "avouda_hitman_v4";
+            const STORAGE_KEY = "avouda_hitman_v5";
             const DEFAULT_VIDEO = "bg.mp4";
             const GLOW_PRESETS = {
                 white:   { name: "Pure White",    rgb: "255, 255, 255" },
@@ -643,6 +654,7 @@
                 },
                 socials: {
                     discord: "avouda",
+                    discordId: "1171506630895087664",
                     tiktok: "",
                     youtube: "",
                     steam: ""
@@ -745,7 +757,7 @@
                 showToast._t = setTimeout(() => {
                     toastEl.classList.remove("opacity-100", "translate-y-0");
                     toastEl.classList.add("opacity-0", "translate-y-2");
-                }, 1900);
+                }, 2200);
             }
 
             function toggleDrawer() {
@@ -759,7 +771,6 @@
                 }
             }
 
-            // Keyboard Shortcuts: Alt+P (Secret Studio), M (Mute), Space (Pause/Play)
             document.addEventListener("keydown", (e) => {
                 if (e.altKey && !e.ctrlKey && !e.metaKey && e.key.toLowerCase() === "p") {
                     e.preventDefault();
@@ -874,17 +885,24 @@
                     socialsRow.innerHTML = "";
                     const socials = config.socials || {};
                     const discordHandle = (socials.discord || "").trim();
-                    if (discordHandle) {
+                    const discordId = (socials.discordId || "").trim();
+
+                    if (discordHandle || discordId) {
                         const btn = document.createElement("button");
                         btn.type = "button";
-                        btn.title = `Copy Discord: ${discordHandle}`;
+                        btn.title = discordHandle ? `Discord: ${discordHandle}` : "Open Discord Profile";
                         btn.className = "social-icon-glow focus:outline-none";
                         btn.innerHTML = SOCIAL_SVGS.discord;
                         btn.addEventListener("click", () => {
-                            if (navigator.clipboard && navigator.clipboard.writeText) {
-                                navigator.clipboard.writeText(discordHandle).then(() => showToast(`Copied Discord: ${discordHandle}`)).catch(() => showToast(`Discord: ${discordHandle}`));
-                            } else {
+                            if (discordHandle && navigator.clipboard && navigator.clipboard.writeText) {
+                                navigator.clipboard.writeText(discordHandle)
+                                    .then(() => showToast(`Copied "${discordHandle}" & opening Discord...`))
+                                    .catch(() => showToast(`Discord: ${discordHandle}`));
+                            } else if (discordHandle) {
                                 showToast(`Discord: ${discordHandle}`);
+                            }
+                            if (discordId) {
+                                window.open(`https://discord.com/users/${encodeURIComponent(discordId)}`, "_blank", "noopener,noreferrer");
                             }
                         });
                         socialsRow.appendChild(btn);
@@ -1034,6 +1052,7 @@
             const inputGlow = document.getElementById("input-glow");
             const valGlow = document.getElementById("val-glow");
             const inputDiscord = document.getElementById("input-discord");
+            const inputDiscordId = document.getElementById("input-discord-id");
             const inputTiktok = document.getElementById("input-tiktok");
             const inputYoutube = document.getElementById("input-youtube");
             const inputSteam = document.getElementById("input-steam");
@@ -1047,6 +1066,7 @@
                 if (inputGlow) inputGlow.value = String(config.glowStrength ?? 105);
                 if (valGlow) valGlow.textContent = `${config.glowStrength ?? 105}%`;
                 if (inputDiscord) inputDiscord.value = (config.socials && config.socials.discord) || "";
+                if (inputDiscordId) inputDiscordId.value = (config.socials && config.socials.discordId) || "";
                 if (inputTiktok) inputTiktok.value = (config.socials && config.socials.tiktok) || "";
                 if (inputYoutube) inputYoutube.value = (config.socials && config.socials.youtube) || "";
                 if (inputSteam) inputSteam.value = (config.socials && config.socials.steam) || "";
@@ -1121,6 +1141,7 @@
                     config.glowStrength = inputGlow ? Number(inputGlow.value) : 105;
                     if (!config.socials) config.socials = {};
                     config.socials.discord = inputDiscord ? inputDiscord.value.trim() : "avouda";
+                    config.socials.discordId = inputDiscordId ? inputDiscordId.value.trim() : "";
                     config.socials.tiktok = inputTiktok ? inputTiktok.value.trim() : "";
                     config.socials.youtube = inputYoutube ? inputYoutube.value.trim() : "";
                     config.socials.steam = inputSteam ? inputSteam.value.trim() : "";
