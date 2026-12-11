@@ -32,14 +32,14 @@
             overflow: hidden;
         }
 
-        /* Full-bleed video zoomed slightly to push letterbox bars off-screen */
+        /* Fixed video sizing so edges are never cut off */
         #bg-video {
             position: fixed;
             inset: 0;
             width: 100%;
             height: 100%;
-            object-fit: cover;
-            transform: scale(1.24);
+            object-fit: contain;
+            transform: scale(1);
             transform-origin: center center;
             z-index: 0;
             opacity: 0;
@@ -60,13 +60,12 @@
             pointer-events: none;
         }
 
-        /* Clean, bright vignette with no horizontal lines */
         #bg-vignette {
             position: fixed;
             inset: 0;
             z-index: 2;
             pointer-events: none;
-            background: radial-gradient(circle at 50% 35%, rgba(0, 0, 0, 0.02) 0%, rgba(0, 0, 0, 0.35) 100%);
+            background: radial-gradient(circle at 50% 35%, rgba(0, 0, 0, 0.02) 0%, rgba(0, 0, 0, 0.45) 100%);
         }
 
         #cursor-canvas {
@@ -283,7 +282,6 @@
         <span class="click-me-text">Click me...</span>
     </div>
 
-    <!-- Preloads cleanly without starting until "Click me..." is clicked -->
     <video id="bg-video" src="bg.mp4" loop muted playsinline preload="auto"></video>
     <canvas id="bg-canvas"></canvas>
     <div id="bg-vignette"></div>
@@ -306,17 +304,6 @@
         </div>
     </div>
 
-    <!-- Customize button is hidden; toggle drawer via Alt + P -->
-    <div class="fixed top-4 right-4 z-30 hidden">
-        <button id="open-customizer-btn" type="button" title="Customize Profile" class="hud-pill h-9 px-3 rounded-xl flex items-center gap-1.5 text-xs font-medium text-white/60 hover:text-white opacity-45 hover:opacity-100 transition duration-200">
-            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M12 20h9M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
-            </svg>
-            <span>Customize</span>
-        </button>
-    </div>
-
-    <!-- Top-aligned floating profile block -->
     <main class="relative z-10 w-full h-full flex flex-col items-center justify-start pt-6 sm:pt-8 px-4 text-center pointer-events-none">
         <div class="pointer-events-auto flex flex-col items-center max-w-xl w-full">
             <div class="uid-wrapper cursor-default">
@@ -455,7 +442,7 @@
 
     <script>
         (function () {
-            const STORAGE_KEY = "avouda_bladerunner_v9";
+            const STORAGE_KEY = "avouda_hitman_v1";
             const DEFAULT_VIDEO = "bg.mp4";
             const GLOW_PRESETS = {
                 white:   { rgb: "255, 255, 255" },
@@ -468,14 +455,14 @@
                 username: "AVOUDA",
                 uid: "1",
                 bioLines: [
-                    "quiet steps in dark coats, lost in the rain.",
-                    "low profile, cold focus, zero noise.",
-                    "quiet hours fade like neon reflections in wet asphalt.",
-                    "old memories dissolve as midnight rain washes the glass.",
-                    "two shadows passing under amber lamps before dawn.",
-                    "every frame drifts away until only static remains.",
-                    "cold air, distant sirens, and a memory half-forgotten.",
-                    "nothing stays forever once the lights burn out."
+                    "a tailored suit, a silent step, and a contract fulfilled.",
+                    "clean execution, zero trace, vanish before they notice.",
+                    "the barcode remains hidden in plain sight among the crowd.",
+                    "precision isn't just an option, it's the only signature left behind.",
+                    "one quiet moment, absolute silence, a masterclass in shadows.",
+                    "dressed in midnight black, death wears a tailored collar.",
+                    "no witnesses, no noise, just a ghost walking through the room.",
+                    "the target never saw it coming; perfection in every move."
                 ],
                 glowPreset: "white",
                 videoUrl: DEFAULT_VIDEO,
@@ -608,7 +595,6 @@
                     bgVideo.setAttribute("src", targetSrc);
                     bgVideo.load();
                 }
-                // Keep video paused at 0:00 until user clicks "Click me..."
                 if (!entered) {
                     bgVideo.pause();
                     try { bgVideo.currentTime = 0; } catch (_) {}
