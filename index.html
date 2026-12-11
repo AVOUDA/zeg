@@ -32,7 +32,21 @@
             overflow: hidden;
         }
 
-        /* Fixed video sizing so edges are never cut off */
+        /* Blurred background ambient glow to fill side black bars */
+        #bg-video-blur {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            filter: blur(45px);
+            opacity: 0.35;
+            z-index: 0;
+            pointer-events: none;
+            transition: opacity 1.1s ease;
+        }
+
+        /* Main crisp video centered with contain (no edges cut off) */
         #bg-video {
             position: fixed;
             inset: 0;
@@ -41,13 +55,13 @@
             object-fit: contain;
             transform: scale(1);
             transform-origin: center center;
-            z-index: 0;
+            z-index: 1;
             opacity: 0;
             transition: opacity 1.1s ease;
             pointer-events: none;
         }
 
-        #bg-video.active {
+        #bg-video.active, #bg-video-blur.active {
             opacity: 1;
         }
 
@@ -56,14 +70,14 @@
             inset: 0;
             width: 100%;
             height: 100%;
-            z-index: 1;
+            z-index: 2;
             pointer-events: none;
         }
 
         #bg-vignette {
             position: fixed;
             inset: 0;
-            z-index: 2;
+            z-index: 3;
             pointer-events: none;
             background: radial-gradient(circle at 50% 35%, rgba(0, 0, 0, 0.02) 0%, rgba(0, 0, 0, 0.45) 100%);
         }
@@ -282,7 +296,11 @@
         <span class="click-me-text">Click me...</span>
     </div>
 
+    <!-- Background Blur Video (fills side black bars) -->
+    <video id="bg-video-blur" src="bg.mp4" loop muted playsinline preload="auto"></video>
+    <!-- Main Crisp Video (fully visible, uncropped) -->
     <video id="bg-video" src="bg.mp4" loop muted playsinline preload="auto"></video>
+
     <canvas id="bg-canvas"></canvas>
     <div id="bg-vignette"></div>
     <canvas id="cursor-canvas"></canvas>
@@ -295,7 +313,7 @@
                     <path d="M15.932 7.757a.75.75 0 0 1 1.061 0 6 6 0 0 1 0 8.486.75.75 0 0 1-1.06-1.061 4.5 4.5 0 0 0 0-6.364.75.75 0 0 1 0-1.06Z"/>
                 </svg>
                 <svg id="icon-sound-off" class="w-5 h-5 hidden text-white/60" viewBox="0 0 24 24" fill="currentColor">
-                    <path d="M13.5 4.06c0-1.336-1.616-2.005-2.56-1.06l-4.5 4.5H4.508c-1.141 0-2.318.664-2.66 1.905A9.76 9.76 0 0 0 1.5 12c0 .898.121 1.768.35 2.595.341 1.24 1.518 1.905 2.659 1.905h1.93l4.5 4.5c.945.945 2.561.276 2.561-1.06V4.06ZM17.78 9.22a.75.75 0 1 0-1.06 1.06L18.44 12l-1.72 1.72a.75.75 0 1 0 1.06 1.06l1.72-1.72 1.72 1.72a.75.75 0 1 0 1.06-1.06L20.56 12l1.72-1.72a.75.75 0 1 0-1.06-1.06l-1.72 1.72-1.72-1.72Z"/>
+                    <path d="M13.5 4.06c0-1.336-1.616-2.005-2.56-1.06l-4.5 4.5H4.508c-1.141 0-2.318.664-2.66 1.905A9.76 9.76 0 0 0 1.5 12c0 .898.121 1.768.35 2.595.341 1.24 1.518 1.905 2.659 1.905h1.93l4.5 4.5c.945.945 2.561.276 2.561-1.06V4.06ZM17.78 9.22a.75.75 0 1 0-1.06 1.06L18.44 12l-1.72 1.72a.75.75 0 1 0 1.06 1.06l1.72-1.72 1.72 1.72a.75.75 0 1 0 1.06-1.06L20.56 12l1.72-1.72l1.72-1.72a.75.75 0 1 0-1.06-1.06l-1.72 1.72-1.72-1.72Z"/>
                 </svg>
             </button>
             <div class="volume-wrap">
@@ -442,7 +460,7 @@
 
     <script>
         (function () {
-            const STORAGE_KEY = "avouda_hitman_v1";
+            const STORAGE_KEY = "avouda_hitman_v2";
             const DEFAULT_VIDEO = "bg.mp4";
             const GLOW_PRESETS = {
                 white:   { rgb: "255, 255, 255" },
@@ -538,6 +556,7 @@
 
             const overlay = document.getElementById("enter-overlay");
             const bgVideo = document.getElementById("bg-video");
+            const bgBlurVideo = document.getElementById("bg-video-blur");
             const usernameEl = document.getElementById("display-username");
             const uidEl = document.getElementById("display-uid");
             const badgesRow = document.getElementById("badges-row");
@@ -591,36 +610,39 @@
                 if (!bgVideo) return;
                 const rawSrc = forceSrc || normalizeVideoUrl(config.videoUrl);
                 const targetSrc = rawSrc.startsWith("blob:") || rawSrc.startsWith("http") ? rawSrc : encodeURI(rawSrc);
-                if (bgVideo.getAttribute("src") !== targetSrc) {
-                    bgVideo.setAttribute("src", targetSrc);
-                    bgVideo.load();
-                }
+                
+                [bgVideo, bgBlurVideo].forEach(vid => {
+                    if (vid && vid.getAttribute("src") !== targetSrc) {
+                        vid.setAttribute("src", targetSrc);
+                        vid.load();
+                    }
+                });
+
                 if (!entered) {
-                    bgVideo.pause();
-                    try { bgVideo.currentTime = 0; } catch (_) {}
+                    [bgVideo, bgBlurVideo].forEach(vid => { if(vid) { vid.pause(); try { vid.currentTime = 0; } catch(_){} } });
                 } else {
-                    bgVideo.play().catch(() => {});
+                    [bgVideo, bgBlurVideo].forEach(vid => { if(vid) vid.play().catch(()=>{}); });
                 }
             }
 
             if (bgVideo) {
                 bgVideo.addEventListener("canplay", () => {
                     bgVideo.classList.add("active");
+                    if(bgBlurVideo) bgBlurVideo.classList.add("active");
                     if (!entered) {
-                        bgVideo.pause();
-                        try { bgVideo.currentTime = 0; } catch (_) {}
+                        [bgVideo, bgBlurVideo].forEach(vid => { if(vid) { vid.pause(); try{vid.currentTime=0;}catch(_){} } });
                     } else {
-                        bgVideo.play().catch(() => {});
+                        [bgVideo, bgBlurVideo].forEach(vid => { if(vid) vid.play().catch(()=>{}); });
                     }
                 });
                 bgVideo.addEventListener("error", () => {
                     if (bgVideo.getAttribute("src") !== DEFAULT_VIDEO) {
                         config.videoUrl = DEFAULT_VIDEO;
                         saveConfig();
-                        bgVideo.setAttribute("src", DEFAULT_VIDEO);
-                        bgVideo.load();
+                        applyVideoSource(DEFAULT_VIDEO);
                     } else {
                         bgVideo.classList.remove("active");
+                        if(bgBlurVideo) bgBlurVideo.classList.remove("active");
                     }
                 });
             }
@@ -704,6 +726,9 @@
                     const vol = volumeSlider ? Number(volumeSlider.value) / 100 : 0.65;
                     bgVideo.volume = Math.max(0, Math.min(1, vol));
                 }
+                if (bgBlurVideo) {
+                    bgBlurVideo.muted = true; // blur video always muted
+                }
             }
             syncAudioUI();
 
@@ -732,15 +757,13 @@
                 isMuted = false;
                 syncAudioUI();
 
-                if (bgVideo) {
-                    try { bgVideo.currentTime = 0; } catch (_) {}
-                    bgVideo.classList.add("active");
-                    bgVideo.play().catch(() => {
-                        isMuted = true;
-                        syncAudioUI();
-                        bgVideo.play().catch(() => {});
-                    });
-                }
+                [bgVideo, bgBlurVideo].forEach(vid => {
+                    if (vid) {
+                        try { vid.currentTime = 0; } catch (_) {}
+                        vid.classList.add("active");
+                        vid.play().catch(() => {});
+                    }
+                });
                 startTypewriter();
             }
 
@@ -815,12 +838,14 @@
                     const file = e.target.files && e.target.files[0];
                     if (!file) return;
                     const blobUrl = URL.createObjectURL(file);
-                    if (bgVideo) {
-                        bgVideo.setAttribute("src", blobUrl);
-                        bgVideo.load();
-                        bgVideo.classList.add("active");
-                        if (entered) bgVideo.play().catch(() => {});
-                    }
+                    [bgVideo, bgBlurVideo].forEach(vid => {
+                        if (vid) {
+                            vid.setAttribute("src", blobUrl);
+                            vid.load();
+                            vid.classList.add("active");
+                            if (entered) vid.play().catch(() => {});
+                        }
+                    });
                     showToast("Previewing local file (reverts to bg.mp4 on reload)");
                 });
             }
@@ -868,6 +893,15 @@
                     renderAll();
                     populateDrawer();
                     showToast("Reset to default");
+                });
+            }
+
+            // Sync blur video time with main video to keep them locked together
+            if (bgVideo && bgBlurVideo) {
+                bgVideo.addEventListener('timeupdate', () => {
+                    if (Math.abs(bgBlurVideo.currentTime - bgVideo.currentTime) > 0.4) {
+                        bgBlurVideo.currentTime = bgVideo.currentTime;
+                    }
                 });
             }
 
